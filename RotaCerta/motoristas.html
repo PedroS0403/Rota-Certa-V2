@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Motoristas - RotaCerta</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, Helvetica, sans-serif;
+}
+
+body{
+    background:linear-gradient(135deg,#6a11cb,#2575fc);
+    min-height:100vh;
+    padding:30px;
+    color:white;
+}
+
+.topo{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:25px;
+}
+
+.container{
+    display:grid;
+    grid-template-columns:380px 1fr;
+    gap:25px;
+}
+
+.card{
+    background:rgba(255,255,255,.12);
+    backdrop-filter:blur(12px);
+    border-radius:18px;
+    padding:22px;
+    box-shadow:0 10px 25px rgba(0,0,0,.15);
+}
+
+.card h2{
+    margin-bottom:18px;
+}
+
+input,select{
+    width:100%;
+    padding:12px;
+    margin-bottom:12px;
+    border:none;
+    border-radius:10px;
+    outline:none;
+    background:rgba(255,255,255,.18);
+    color:white;
+}
+
+input::placeholder{
+    color:#eee;
+}
+
+option{
+    color:black;
+}
+
+button{
+    border:none;
+    padding:10px 14px;
+    border-radius:10px;
+    cursor:pointer;
+    color:white;
+    font-weight:bold;
+}
+
+.btnSalvar{
+    width:100%;
+    background:linear-gradient(135deg,#7b2ff7,#f107a3);
+}
+
+.btnEditar{
+    background:#ffaa00;
+}
+
+.btnExcluir{
+    background:#ff355e;
+}
+
+.btnVoltar{
+    background:#222;
+}
+
+.msg{
+    margin-top:12px;
+    padding:10px;
+    border-radius:10px;
+    display:none;
+}
+
+.sucesso{
+    background:rgba(0,255,150,.15);
+    color:#00ffae;
+}
+
+.erro{
+    background:rgba(255,0,80,.15);
+    color:#ff6584;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th,td{
+    padding:12px;
+    border-bottom:1px solid rgba(255,255,255,.12);
+    text-align:left;
+    font-size:14px;
+}
+
+th{
+    opacity:.9;
+}
+
+.vazio{
+    text-align:center;
+    padding:25px;
+    opacity:.8;
+}
+
+@media(max-width:950px){
+.container{
+grid-template-columns:1fr;
+}
+}
+</style>
+</head>
+<body>
+
+<div class="topo">
+    <h1>Cadastro de Motoristas</h1>
+
+    <button class="btnVoltar" onclick="window.location.href='operacional.html'">
+        ← Voltar
+    </button>
+</div>
+
+<div class="container">
+
+<!-- FORM -->
+<div class="card">
+
+<h2 id="tituloForm">Novo Motorista</h2>
+
+<input type="text" id="nome" placeholder="Nome completo">
+<input type="text" id="telefone" placeholder="Telefone">
+<input type="text" id="veiculo" placeholder="Veículo">
+<input type="text" id="placa" placeholder="Placa">
+
+<select id="capacidade">
+<option value="">Capacidade diária</option>
+<option value="10">10 entregas</option>
+<option value="20">20 entregas</option>
+<option value="30">30 entregas</option>
+<option value="40">40 entregas</option>
+<option value="50">50 entregas</option>
+</select>
+
+<button class="btnSalvar" onclick="salvarMotorista()">
+Salvar Motorista
+</button>
+
+<div id="msg" class="msg"></div>
+
+</div>
+
+<!-- LISTA -->
+<div class="card">
+
+<h2>Motoristas Cadastrados</h2>
+
+<table>
+<thead>
+<tr>
+<th>Nome</th>
+<th>Veículo</th>
+<th>Placa</th>
+<th>Capacidade</th>
+<th>Ações</th>
+</tr>
+</thead>
+
+<tbody id="listaMotoristas"></tbody>
+
+</table>
+
+</div>
+
+</div>
+
+<script>
+
+/* EMPRESA */
+let empresa = localStorage.getItem("empresaLogada") || "00000000000000";
+let chave = "motoristas_" + empresa;
+
+/* EDIÇÃO */
+let editando = -1;
+
+/* STORAGE */
+function getMotoristas(){
+    return JSON.parse(localStorage.getItem(chave)) || [];
+}
+
+function salvarMotoristas(lista){
+    localStorage.setItem(chave, JSON.stringify(lista));
+}
+
+/* MSG */
+function mostrarMsg(texto,tipo){
+
+    let msg = document.getElementById("msg");
+
+    msg.innerText = texto;
+    msg.className = "msg " + tipo;
+    msg.style.display = "block";
+
+    setTimeout(()=>{
+        msg.style.display = "none";
+    },3000);
+}
+
+/* SALVAR */
+function salvarMotorista(){
+
+    let nome = document.getElementById("nome").value.trim();
+    let telefone = document.getElementById("telefone").value.trim();
+    let veiculo = document.getElementById("veiculo").value.trim();
+    let placa = document.getElementById("placa").value.trim();
+    let capacidade = document.getElementById("capacidade").value;
+
+    if(nome=="" || veiculo=="" || placa=="" || capacidade==""){
+        mostrarMsg("Preencha os campos obrigatórios","erro");
+        return;
+    }
+
+    let motoristas = getMotoristas();
+
+    if(editando == -1){
+
+        let placaExiste = motoristas.find(m => m.placa.toLowerCase() == placa.toLowerCase());
+
+        if(placaExiste){
+            mostrarMsg("Placa já cadastrada","erro");
+            return;
+        }
+
+        motoristas.push({
+            nome,
+            telefone,
+            veiculo,
+            placa,
+            capacidade
+        });
+
+        mostrarMsg("Motorista cadastrado","sucesso");
+
+    }else{
+
+        motoristas[editando] = {
+            nome,
+            telefone,
+            veiculo,
+            placa,
+            capacidade
+        };
+
+        mostrarMsg("Motorista atualizado","sucesso");
+
+        editando = -1;
+        document.getElementById("tituloForm").innerText = "Novo Motorista";
+    }
+
+    salvarMotoristas(motoristas);
+    listarMotoristas();
+    limparCampos();
+}
+
+/* LISTAR */
+function listarMotoristas(){
+
+    let lista = document.getElementById("listaMotoristas");
+    let motoristas = getMotoristas();
+
+    lista.innerHTML = "";
+
+    if(motoristas.length == 0){
+
+        lista.innerHTML = `
+        <tr>
+            <td colspan="5" class="vazio">
+                Nenhum motorista cadastrado
+            </td>
+        </tr>
+        `;
+        return;
+    }
+
+    motoristas.forEach((m,i)=>{
+
+        lista.innerHTML += `
+        <tr>
+            <td>${m.nome}</td>
+            <td>${m.veiculo}</td>
+            <td>${m.placa}</td>
+            <td>${m.capacidade}</td>
+            <td>
+                <button class="btnEditar" onclick="editarMotorista(${i})">
+                    Editar
+                </button>
+
+                <button class="btnExcluir" onclick="excluirMotorista(${i})">
+                    Excluir
+                </button>
+            </td>
+        </tr>
+        `;
+    });
+}
+
+/* EDITAR */
+function editarMotorista(i){
+
+    let motoristas = getMotoristas();
+    let m = motoristas[i];
+
+    document.getElementById("nome").value = m.nome;
+    document.getElementById("telefone").value = m.telefone;
+    document.getElementById("veiculo").value = m.veiculo;
+    document.getElementById("placa").value = m.placa;
+    document.getElementById("capacidade").value = m.capacidade;
+
+    editando = i;
+
+    document.getElementById("tituloForm").innerText = "Editar Motorista";
+}
+
+/* EXCLUIR */
+function excluirMotorista(i){
+
+    let motoristas = getMotoristas();
+
+    motoristas.splice(i,1);
+
+    salvarMotoristas(motoristas);
+    listarMotoristas();
+
+    mostrarMsg("Motorista removido","sucesso");
+}
+
+/* LIMPAR */
+function limparCampos(){
+
+    document.getElementById("nome").value = "";
+    document.getElementById("telefone").value = "";
+    document.getElementById("veiculo").value = "";
+    document.getElementById("placa").value = "";
+    document.getElementById("capacidade").value = "";
+}
+
+/* START */
+listarMotoristas();
+
+</script>
+
+</body>
+</html> 

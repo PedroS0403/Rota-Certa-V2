@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lista de Rotas - RotaCerta</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, Helvetica, sans-serif;
+}
+
+body{
+    background:linear-gradient(135deg,#6a11cb,#2575fc);
+    min-height:100vh;
+    padding:30px;
+    color:white;
+}
+
+.topo{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:25px;
+    gap:15px;
+    flex-wrap:wrap;
+}
+
+.topo h1{
+    font-size:28px;
+}
+
+button{
+    border:none;
+    padding:10px 14px;
+    border-radius:10px;
+    cursor:pointer;
+    color:white;
+    font-weight:bold;
+}
+
+.btnVoltar{
+    background:#222;
+}
+
+.btnGerar{
+    background:linear-gradient(135deg,#7b2ff7,#f107a3);
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+    gap:20px;
+}
+
+.card{
+    background:rgba(255,255,255,.12);
+    backdrop-filter:blur(12px);
+    border-radius:18px;
+    padding:22px;
+    box-shadow:0 10px 25px rgba(0,0,0,.15);
+}
+
+.card h2{
+    margin-bottom:12px;
+    font-size:22px;
+}
+
+.info{
+    opacity:.9;
+    margin-bottom:12px;
+    font-size:14px;
+}
+
+.listaParadas{
+    list-style:none;
+}
+
+.listaParadas li{
+    padding:10px;
+    margin-bottom:8px;
+    border-radius:10px;
+    background:rgba(255,255,255,.10);
+    font-size:14px;
+}
+
+.badge{
+    display:inline-block;
+    padding:3px 8px;
+    border-radius:20px;
+    font-weight:bold;
+    background:rgba(255,255,255,.18);
+    margin-left:6px;
+}
+
+.vazio{
+    background:rgba(255,255,255,.12);
+    border-radius:18px;
+    padding:35px;
+    text-align:center;
+    opacity:.9;
+}
+
+.linha{
+    margin-bottom:8px;
+}
+</style>
+</head>
+<body>
+
+<div class="topo">
+
+    <h1>Lista de Rotas</h1>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+
+        <button class="btnGerar" onclick="window.location.href='gerar_rotas.html'">
+            🤖 Gerar Rotas
+        </button>
+
+        <button class="btnVoltar" onclick="window.location.href='operacional.html'">
+            ← Voltar
+        </button>
+
+    </div>
+
+</div>
+
+<div id="painelRotas" class="grid"></div>
+
+<script>
+
+/* EMPRESA */
+let empresa = localStorage.getItem("empresaLogada") || "00000000000000";
+
+/* CHAVE */
+let chaveRotas = "rotas_" + empresa;
+
+/* STORAGE */
+function getRotas(){
+    return JSON.parse(localStorage.getItem(chaveRotas)) || [];
+}
+
+/* LISTAR */
+function listarRotas(){
+
+    let painel = document.getElementById("painelRotas");
+    let rotas = getRotas();
+
+    painel.innerHTML = "";
+
+    if(rotas.length == 0){
+
+        painel.innerHTML = `
+        <div class="vazio">
+            Nenhuma rota gerada ainda.<br><br>
+            Clique em <strong>Gerar Rotas</strong> para distribuir entregas automaticamente.
+        </div>
+        `;
+
+        return;
+    }
+
+    rotas.forEach((rota,indice)=>{
+
+        let htmlParadas = "";
+
+        rota.entregas.forEach((entrega,posicao)=>{
+
+            htmlParadas += `
+            <li>
+                <strong>${posicao + 1}.</strong>
+                ${entrega.cliente}
+                <br>
+                ${entrega.endereco}
+                <span class="badge">P${entrega.prioridade}</span>
+            </li>
+            `;
+        });
+
+        painel.innerHTML += `
+        <div class="card">
+
+            <h2>🚚 ${rota.motorista}</h2>
+
+            <div class="info linha">
+                Veículo: ${rota.veiculo}
+            </div>
+
+            <div class="info linha">
+                Placa: ${rota.placa}
+            </div>
+
+            <div class="info linha">
+                Total de entregas:
+                <strong>${rota.entregas.length}</strong>
+            </div>
+
+            <ul class="listaParadas">
+                ${htmlParadas}
+            </ul>
+
+        </div>
+        `;
+    });
+}
+
+/* START */
+listarRotas();
+
+</script>
+
+<script>
+fetch("https://jsonplaceholder.typicode.com/posts/1")
+.then(r => console.log("Status:", r.status));
+</script>
+
+</body>
+</html>

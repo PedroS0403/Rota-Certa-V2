@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Operacional</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial;
+}
+
+body{
+min-height:100vh;
+background:linear-gradient(135deg,#6a11cb,#2575fc);
+padding:30px;
+color:white;
+}
+
+h1{
+margin-bottom:25px;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+gap:20px;
+}
+
+.card{
+background:rgba(255,255,255,.12);
+padding:30px;
+border-radius:18px;
+text-align:center;
+cursor:pointer;
+font-size:20px;
+font-weight:bold;
+transition:.2s;
+}
+
+.card:hover{
+transform:scale(1.05);
+}
+
+.voltar{
+margin-top:30px;
+padding:12px;
+background:#222;
+border:none;
+border-radius:10px;
+color:white;
+cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<h1>Módulo Operacional</h1>
+
+<div class="grid">
+
+<div class="card" onclick="window.location.href='entregas.html'">
+📦 Entregas
+</div>
+
+<div class="card" onclick="window.location.href='motoristas.html'">
+🚚 Motoristas
+</div>
+
+<div class="card" onclick="window.location.href='rotas.html'">
+🗺️ Lista de Rotas
+</div>
+
+<div class="card" onclick="window.location.href='gerar_rotas.html'">
+🤖 Gerar Rotas
+</div>
+
+</div>
+
+<button class="voltar" onclick="window.location.href='inicio.html'">
+← Voltar
+</button>
+
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Painel - RotaCerta</title>
+
+<style>
+
+body {
+  margin: 0;
+  font-family: Arial;
+  background: linear-gradient(135deg, #6a11cb, #2575fc);
+  color: white;
+}
+
+/* HEADER */
+.header {
+  padding: 20px;
+  text-align: center;
+  background: rgba(0,0,0,0.2);
+}
+
+/* GRID */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+  padding: 20px;
+}
+
+/* CARD */
+.card {
+  background: rgba(255,255,255,0.1);
+  padding: 30px;
+  border-radius: 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.card:hover {
+  transform: scale(1.05);
+}
+
+/* BOTÃO */
+.logout {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 10px;
+  border: none;
+  border-radius: 10px;
+  background: red;
+  color: white;
+  cursor: pointer;
+}
+
+</style>
+</head>
+
+<body>
+
+<button class="logout" onclick="logout()">Sair</button>
+
+<div class="header">
+  <h2>Painel da Empresa</h2>
+  <p id="empresaInfo"></p>
+</div>
+
+<div class="grid">
+
+    <div class="card" onclick="window.location.href='cadastros.html'">
+    📦 Lista de Cadastros
+  </div>
+
+  <div class="card" onclick="window.location.href='operacional.html'">
+    🚚 Operacional
+  </div>
+
+  <div class="card" onclick="window.location.href='controle_usuario.html'">
+    👤 Controle de Usuários
+  </div>
+
+  <div class="card" onclick="window.location.href='configuracoes.html'">
+    ⚙️ Configurações
+  </div>
+
+
+</div>
+
+<script>
+
+// verificar login
+let empresa = localStorage.getItem("empresaLogada");
+
+if (!empresa) {
+  window.location.href = "index.html";
+}
+
+// mostrar empresa
+document.getElementById("empresaInfo").innerText = "CNPJ: " + empresa;
+
+// logout
+function logout() {
+  localStorage.removeItem("empresaLogada");
+  window.location.href = "index.html";
+}
+
+// módulos
+function abrirModulo(nome) {
+  alert("Abrindo módulo: " + nome);
+}
+
+</script>
+
+</body>
+</html>

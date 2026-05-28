@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gerar Rotas - RotaCerta</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial, Helvetica, sans-serif;
+}
+
+body{
+background:linear-gradient(135deg,#6a11cb,#2575fc);
+min-height:100vh;
+padding:30px;
+color:white;
+}
+
+.topo{
+display:flex;
+justify-content:space-between;
+align-items:center;
+gap:15px;
+flex-wrap:wrap;
+margin-bottom:25px;
+}
+
+.topo h1{
+font-size:28px;
+}
+
+button{
+border:none;
+padding:12px 16px;
+border-radius:10px;
+cursor:pointer;
+color:white;
+font-weight:bold;
+}
+
+.btnVoltar{background:#222;}
+.btnGerar{background:linear-gradient(135deg,#7b2ff7,#f107a3);}
+.btnLimpar{background:#ff355e;}
+.btnGps{background:#00b894;}
+
+.grid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:20px;
+}
+
+.card{
+background:rgba(255,255,255,.12);
+backdrop-filter:blur(12px);
+border-radius:18px;
+padding:22px;
+box-shadow:0 10px 25px rgba(0,0,0,.15);
+}
+
+.card h2{
+margin-bottom:15px;
+}
+
+.info{
+padding:10px;
+border-radius:10px;
+background:rgba(255,255,255,.10);
+margin-bottom:10px;
+font-size:14px;
+}
+
+input,select{
+width:100%;
+padding:12px;
+border:none;
+border-radius:10px;
+outline:none;
+margin-bottom:10px;
+background:rgba(255,255,255,.18);
+color:white;
+}
+
+option{color:black;}
+
+.msg{
+margin-top:15px;
+padding:12px;
+border-radius:10px;
+display:none;
+}
+
+.sucesso{
+background:rgba(0,255,150,.15);
+color:#00ffae;
+}
+
+.erro{
+background:rgba(255,0,80,.15);
+color:#ff6584;
+}
+
+.lista div{
+padding:12px;
+margin-bottom:10px;
+border-radius:10px;
+background:rgba(255,255,255,.10);
+font-size:14px;
+}
+
+@media(max-width:900px){
+.grid{
+grid-template-columns:1fr;
+}
+}
+</style>
+</head>
+<body>
+
+<div class="topo">
+
+<h1>🤖 Gerar Rotas Inteligentes</h1>
+
+<div style="display:flex;gap:10px;flex-wrap:wrap;">
+
+<button class="btnVoltar"
+onclick="window.location.href='operacional.html'">
+← Voltar
+</button>
+
+<button class="btnVoltar"
+onclick="window.location.href='rotas.html'">
+🗺️ Ver Rotas
+</button>
+
+</div>
+</div>
+
+<div class="grid">
+
+<div class="card">
+
+<h2>Painel Operacional</h2>
+
+<div class="info" id="qtdMotoristas">Motoristas: 0</div>
+<div class="info" id="qtdEntregas">Entregas Pendentes: 0</div>
+
+<select id="tipoOrigem">
+<option value="base">Usar Base da Empresa</option>
+<option value="manual">Digitar Origem</option>
+<option value="gps">Local Atual (GPS)</option>
+</select>
+
+<input type="text"
+id="origemManual"
+placeholder="Digite endereço inicial"
+style="display:none;">
+
+<button class="btnGps"
+style="width:100%;display:none;"
+id="btnGps"
+onclick="usarGPS()">
+📍 Capturar Local Atual
+</button>
+
+<div class="info" id="origemInfo">
+Origem: Gravataí RS
+</div>
+
+<button class="btnGerar"
+style="width:100%;margin-top:10px;"
+onclick="gerarRotas()">
+Gerar Rotas
+</button>
+
+<button class="btnLimpar"
+style="width:100%;margin-top:10px;"
+onclick="limparRotas()">
+Apagar Rotas
+</button>
+
+<div id="msg" class="msg"></div>
+
+</div>
+
+<div class="card">
+
+<h2>Prévia da Rota</h2>
+
+<div id="preview" class="lista"></div>
+
+</div>
+
+</div>
+
+<script src="API.js"></script>
+
+<script>
+
+let empresa = localStorage.getItem("empresaLogada") || "00000000000000";
+
+let chaveMotoristas = "motoristas_" + empresa;
+let chaveEntregas   = "entregas_" + empresa;
+let chaveRotas      = "rotas_" + empresa;
+
+let origemTexto = "Gravataí RS";
+let origemGPS = null;
+
+/* STORAGE */
+
+function getMotoristas(){
+return JSON.parse(localStorage.getItem(chaveMotoristas)) || [];
+}
+
+function getEntregas(){
+return JSON.parse(localStorage.getItem(chaveEntregas)) || [];
+}
+
+function salvarRotas(lista){
+localStorage.setItem(chaveRotas, JSON.stringify(lista));
+}
+
+/* MSG */
+
+function mostrarMsg(texto,tipo){
+
+let msg = document.getElementById("msg");
+
+msg.innerText = texto;
+msg.className = "msg " + tipo;
+msg.style.display = "block";
+
+setTimeout(()=>{
+msg.style.display = "none";
+},3000);
+}
+
+/* RESUMO */
+
+function carregarResumo(){
+
+document.getElementById("qtdMotoristas").innerText =
+"Motoristas: " + getMotoristas().length;
+
+document.getElementById("qtdEntregas").innerText =
+"Entregas Pendentes: " + getEntregas().length;
+}
+
+/* ORIGEM */
+
+document.getElementById("tipoOrigem").onchange = function(){
+
+let tipo = this.value;
+
+document.getElementById("origemManual").style.display =
+tipo=="manual" ? "block" : "none";
+
+document.getElementById("btnGps").style.display =
+tipo=="gps" ? "block" : "none";
+};
+
+/* GPS */
+
+function usarGPS(){
+
+navigator.geolocation.getCurrentPosition(function(pos){
+
+origemGPS = {
+lat:pos.coords.latitude,
+lng:pos.coords.longitude
+};
+
+document.getElementById("origemInfo").innerText =
+"Origem GPS capturada";
+
+mostrarMsg("GPS capturado","sucesso");
+
+},function(){
+
+mostrarMsg("Erro ao capturar GPS","erro");
+
+});
+}
+
+/* ORGANIZAR POR CIDADE */
+
+function organizarEntregasPorCidade(entregas){
+
+let grupos = {};
+
+entregas.forEach(entrega=>{
+
+let cidade = (entrega.cidade || "Sem Cidade")
+.toLowerCase()
+.trim();
+
+if(!grupos[cidade]){
+grupos[cidade] = [];
+}
+
+grupos[cidade].push(entrega);
+
+});
+
+return grupos;
+}
+
+/* GERAR */
+
+async function gerarRotas(){
+
+let motoristas = getMotoristas();
+let entregas = getEntregas();
+
+if(motoristas.length==0){
+mostrarMsg("Cadastre motoristas","erro");
+return;
+}
+
+if(entregas.length==0){
+mostrarMsg("Cadastre entregas","erro");
+return;
+}
+
+entregas = entregas.filter(e =>
+!e.status || e.status=="Pendente"
+);
+
+/* PRIORIDADE */
+
+entregas.sort((a,b)=>
+Number(b.prioridade)-Number(a.prioridade)
+);
+
+/* CRIA ROTAS */
+
+let rotas = [];
+
+motoristas.forEach(m=>{
+
+rotas.push({
+motorista:m.nome,
+veiculo:m.veiculo,
+placa:m.placa,
+capacidade:Number(m.capacidade),
+entregas:[]
+});
+
+});
+
+/* AGRUPAR POR CIDADE */
+
+let gruposCidade =
+organizarEntregasPorCidade(entregas);
+
+let cidades =
+Object.keys(gruposCidade);
+
+/* DISTRIBUIR CIDADES */
+
+let indiceMotorista = 0;
+
+for(let cidade of cidades){
+
+let entregasCidade =
+gruposCidade[cidade];
+
+for(let entrega of entregasCidade){
+
+let tentativas = 0;
+
+while(
+rotas[indiceMotorista].entregas.length >=
+rotas[indiceMotorista].capacidade
+){
+
+indiceMotorista++;
+
+if(indiceMotorista >= rotas.length){
+indiceMotorista = 0;
+}
+
+tentativas++;
+
+if(tentativas > rotas.length){
+break;
+}
+}
+
+rotas[indiceMotorista].entregas.push(entrega);
+}
+
+/* próxima cidade vai para próximo motorista */
+
+indiceMotorista++;
+
+if(indiceMotorista >= rotas.length){
+indiceMotorista = 0;
+}
+
+}
+
+/* SALVAR */
+
+salvarRotas(rotas);
+
+await mostrarPreview(rotas);
+
+mostrarMsg("Rotas geradas com sucesso","sucesso");
+}
+
+/* PREVIEW */
+
+async function mostrarPreview(rotas){
+
+let preview =
+document.getElementById("preview");
+
+preview.innerHTML =
+"Calculando rotas reais...";
+
+let html = "";
+
+for(let rota of rotas){
+
+let kmTotal = 0;
+let tempoTotal = 0;
+
+/* ORIGEM */
+
+let origem;
+
+let tipo =
+document.getElementById("tipoOrigem").value;
+
+if(tipo=="gps" && origemGPS){
+
+origem = origemGPS;
+
+}else if(tipo=="manual"){
+
+let txt =
+document.getElementById("origemManual").value;
+
+origem =
+await buscarCoordenadas(txt);
+
+}else{
+
+origem =
+await buscarCoordenadas("Gravatai RS");
+}
+
+if(!origem){
+continue;
+}
+
+let origemInicial = origem;
+
+/* ORDENA ENTREGAS DA MESMA CIDADE */
+
+rota.entregas.sort((a,b)=>{
+
+let cidadeA =
+(a.cidade || "").toLowerCase();
+
+let cidadeB =
+(b.cidade || "").toLowerCase();
+
+return cidadeA.localeCompare(cidadeB);
+});
+
+/* ENTREGAS */
+
+for(let entrega of rota.entregas){
+
+let destino =
+await buscarCoordenadas(
+entrega.endereco + ", " +
+entrega.cidade
+);
+
+if(destino){
+
+let dados =
+await calcularRota(origem,destino);
+
+if(dados){
+
+kmTotal += dados.distanciaKm;
+tempoTotal += dados.tempoMin;
+
+origem = destino;
+}
+}
+}
+
+/* RETORNO */
+
+let volta =
+await calcularRota(origem,origemInicial);
+
+if(volta){
+
+kmTotal += volta.distanciaKm;
+tempoTotal += volta.tempoMin;
+}
+
+/* MOSTRAR CIDADES */
+
+let cidadesRota = [
+...new Set(
+rota.entregas.map(e => e.cidade)
+)
+];
+
+/* HTML */
+
+html += `
+<div>
+<strong>${rota.motorista}</strong><br>
+🚚 ${rota.veiculo}<br>
+📦 Entregas: ${rota.entregas.length}<br>
+🏙️ Cidades: ${cidadesRota.join(", ")}<br>
+📏 Distância: ${kmTotal.toFixed(1)} km<br>
+⏱ Tempo: ${tempoTotal.toFixed(0)} min
+</div>
+`;
+}
+
+preview.innerHTML = html;
+}
+
+/* LIMPAR */
+
+function limparRotas(){
+
+localStorage.removeItem(chaveRotas);
+
+document.getElementById("preview").innerHTML = "";
+
+mostrarMsg("Rotas apagadas","sucesso");
+}
+
+carregarResumo();
+
+</script>
+
+</body>
+</html>

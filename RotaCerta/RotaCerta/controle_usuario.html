@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle de Usuários</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, Helvetica, sans-serif;
+}
+
+body{
+    background:linear-gradient(135deg,#6a11cb,#2575fc);
+    min-height:100vh;
+    padding:30px;
+    color:white;
+}
+
+.topo{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:25px;
+}
+
+.container{
+    display:grid;
+    grid-template-columns:350px 1fr;
+    gap:25px;
+}
+
+.card{
+    background:rgba(255,255,255,0.12);
+    backdrop-filter:blur(12px);
+    border-radius:18px;
+    padding:22px;
+}
+
+input,select{
+    width:100%;
+    padding:12px;
+    margin-bottom:12px;
+    border:none;
+    border-radius:10px;
+    background:rgba(255,255,255,.18);
+    color:white;
+}
+
+option{
+    color:black;
+}
+
+button{
+    border:none;
+    padding:10px 14px;
+    border-radius:10px;
+    cursor:pointer;
+    color:white;
+    font-weight:bold;
+}
+
+.btnSalvar{
+    width:100%;
+    background:linear-gradient(135deg,#7b2ff7,#f107a3);
+}
+
+.btnEditar{
+    background:#ffaa00;
+}
+
+.btnExcluir{
+    background:#ff355e;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th,td{
+    padding:12px;
+    border-bottom:1px solid rgba(255,255,255,.15);
+    text-align:left;
+}
+
+.msg{
+    margin-top:10px;
+    padding:10px;
+    border-radius:10px;
+    display:none;
+}
+
+.sucesso{
+    background:rgba(0,255,150,.15);
+    color:#00ffae;
+}
+
+.erro{
+    background:rgba(255,0,80,.15);
+    color:#ff6584;
+}
+
+@media(max-width:900px){
+.container{
+grid-template-columns:1fr;
+}
+}
+</style>
+</head>
+<body>
+
+<div class="topo">
+    <h1>Controle de Usuários</h1>
+    <button onclick="window.location.href='inicio.html'">← Voltar</button>
+</div>
+
+<div class="container">
+
+<div class="card">
+<h2 id="tituloForm">Novo Usuário</h2>
+
+<input type="text" id="nome" placeholder="Nome completo">
+<input type="text" id="login" placeholder="Login">
+<input type="password" id="senha" placeholder="Senha">
+
+<select id="cargo">
+<option value="">Selecione Cargo</option>
+<option>Administrador</option>
+<option>Operacional</option>
+<option>Financeiro</option>
+<option>RH</option>
+<option>Visualizador</option>
+</select>
+
+<button class="btnSalvar" onclick="salvarUsuario()">Salvar</button>
+
+<div id="msg" class="msg"></div>
+
+</div>
+
+<div class="card">
+
+<h2>Usuários cadastrados</h2>
+
+<table>
+<thead>
+<tr>
+<th>Nome</th>
+<th>Login</th>
+<th>Cargo</th>
+<th>Ações</th>
+</tr>
+</thead>
+
+<tbody id="listaUsuarios"></tbody>
+
+</table>
+
+</div>
+
+</div>
+
+<script>
+
+/* EMPRESA */
+let empresa = localStorage.getItem("empresaLogada") || "00000000000000";
+let chave = "usuarios_" + empresa;
+
+/* EDIÇÃO */
+let editando = -1;
+
+/* STORAGE */
+function getUsuarios(){
+    return JSON.parse(localStorage.getItem(chave)) || [];
+}
+
+function salvarUsuarios(lista){
+    localStorage.setItem(chave, JSON.stringify(lista));
+}
+
+/* MSG */
+function msg(texto,tipo){
+    let div = document.getElementById("msg");
+    div.innerText = texto;
+    div.className = "msg " + tipo;
+    div.style.display = "block";
+
+    setTimeout(()=>{
+        div.style.display = "none";
+    },3000);
+}
+
+/* SALVAR */
+function salvarUsuario(){
+
+    let nome = document.getElementById("nome").value.trim();
+    let login = document.getElementById("login").value.trim();
+    let senha = document.getElementById("senha").value.trim();
+    let cargo = document.getElementById("cargo").value;
+
+    if(nome=="" || login=="" || senha=="" || cargo==""){
+        msg("Preencha todos campos","erro");
+        return;
+    }
+
+    let usuarios = getUsuarios();
+
+    /* novo */
+    if(editando == -1){
+
+        let existe = usuarios.find(u => u.login.toLowerCase() == login.toLowerCase());
+
+        if(existe){
+            msg("Login já utilizado","erro");
+            return;
+        }
+
+        usuarios.push({nome,login,senha,cargo});
+        msg("Usuário cadastrado","sucesso");
+
+    }else{
+
+        usuarios[editando] = {nome,login,senha,cargo};
+        msg("Usuário atualizado","sucesso");
+        editando = -1;
+        document.getElementById("tituloForm").innerText = "Novo Usuário";
+    }
+
+    salvarUsuarios(usuarios);
+    listarUsuarios();
+    limparCampos();
+}
+
+/* LISTAR */
+function listarUsuarios(){
+
+    let lista = document.getElementById("listaUsuarios");
+    let usuarios = getUsuarios();
+
+    lista.innerHTML = "";
+
+    usuarios.forEach((u,i)=>{
+
+        lista.innerHTML += `
+        <tr>
+            <td>${u.nome}</td>
+            <td>${u.login}</td>
+            <td>${u.cargo}</td>
+            <td>
+                <button class="btnEditar" onclick="editarUsuario(${i})">Editar</button>
+                <button class="btnExcluir" onclick="excluirUsuario(${i})">Excluir</button>
+            </td>
+        </tr>
+        `;
+    });
+
+}
+
+/* EDITAR */
+function editarUsuario(i){
+
+    let usuarios = getUsuarios();
+    let u = usuarios[i];
+
+    document.getElementById("nome").value = u.nome;
+    document.getElementById("login").value = u.login;
+    document.getElementById("senha").value = u.senha;
+    document.getElementById("cargo").value = u.cargo;
+
+    editando = i;
+
+    document.getElementById("tituloForm").innerText = "Editar Usuário";
+}
+
+/* EXCLUIR */
+function excluirUsuario(i){
+
+    let usuarios = getUsuarios();
+
+    usuarios.splice(i,1);
+
+    salvarUsuarios(usuarios);
+    listarUsuarios();
+
+    msg("Usuário removido","sucesso");
+}
+
+/* LIMPAR */
+function limparCampos(){
+    document.getElementById("nome").value = "";
+    document.getElementById("login").value = "";
+    document.getElementById("senha").value = "";
+    document.getElementById("cargo").value = "";
+}
+
+/* LISTAR USUARIO */
+listarUsuarios();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Entregas - RotaCerta</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial, Helvetica, sans-serif;
+}
+
+body{
+background:linear-gradient(135deg,#6a11cb,#2575fc);
+min-height:100vh;
+padding:30px;
+color:white;
+}
+
+.topo{
+display:flex;
+justify-content:space-between;
+align-items:center;
+gap:15px;
+flex-wrap:wrap;
+margin-bottom:25px;
+}
+
+.topo h1{
+font-size:28px;
+}
+
+.container{
+display:grid;
+grid-template-columns:390px 1fr;
+gap:25px;
+}
+
+.card{
+background:rgba(255,255,255,.12);
+backdrop-filter:blur(12px);
+border-radius:18px;
+padding:22px;
+box-shadow:0 10px 25px rgba(0,0,0,.15);
+}
+
+.card h2{
+margin-bottom:18px;
+}
+
+input,select,textarea{
+width:100%;
+padding:12px;
+margin-bottom:12px;
+border:none;
+border-radius:10px;
+outline:none;
+background:rgba(255,255,255,.18);
+color:white;
+}
+
+input::placeholder,
+textarea::placeholder{
+color:#eee;
+}
+
+textarea{
+resize:none;
+height:85px;
+}
+
+option{
+color:black;
+}
+
+button{
+border:none;
+padding:10px 14px;
+border-radius:10px;
+cursor:pointer;
+color:white;
+font-weight:bold;
+}
+
+.btnSalvar{
+width:100%;
+background:linear-gradient(135deg,#7b2ff7,#f107a3);
+}
+
+.btnEditar{
+background:#ffaa00;
+}
+
+.btnExcluir{
+background:#ff355e;
+}
+
+.btnStatus{
+background:#00c46a;
+}
+
+.btnOcorrencia{
+background:#0099ff;
+}
+
+.btnVoltar{
+background:#222;
+}
+
+.msg{
+margin-top:12px;
+padding:10px;
+border-radius:10px;
+display:none;
+}
+
+.sucesso{
+background:rgba(0,255,150,.15);
+color:#00ffae;
+}
+
+.erro{
+background:rgba(255,0,80,.15);
+color:#ff6584;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+}
+
+th,td{
+padding:12px;
+border-bottom:1px solid rgba(255,255,255,.12);
+text-align:left;
+font-size:14px;
+vertical-align:top;
+}
+
+.badge{
+display:inline-block;
+padding:4px 8px;
+border-radius:20px;
+background:rgba(255,255,255,.18);
+font-weight:bold;
+}
+
+.entregue{
+background:#00c46a;
+}
+
+.pendente{
+background:#ffaa00;
+}
+
+.acoes{
+display:flex;
+gap:6px;
+flex-wrap:wrap;
+}
+
+.filtros{
+display:flex;
+gap:10px;
+margin-bottom:15px;
+flex-wrap:wrap;
+}
+
+.filtros input,
+.filtros select{
+margin:0;
+}
+
+.vazio{
+text-align:center;
+padding:25px;
+opacity:.8;
+}
+
+.ocorrenciaBox{
+margin-top:10px;
+padding:10px;
+border-radius:10px;
+background:rgba(255,255,255,.10);
+font-size:13px;
+}
+
+.modal{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,.7);
+display:none;
+justify-content:center;
+align-items:center;
+padding:20px;
+z-index:999;
+}
+
+.modalContent{
+background:#1f1f2e;
+padding:25px;
+border-radius:18px;
+width:100%;
+max-width:500px;
+max-height:90vh;
+overflow:auto;
+}
+
+.previewImg{
+width:100%;
+max-height:250px;
+object-fit:cover;
+border-radius:12px;
+margin-top:10px;
+display:none;
+}
+
+@media(max-width:980px){
+.container{
+grid-template-columns:1fr;
+}
+}
+
+</style>
+</head>
+<body>
+
+<div class="topo">
+
+<h1>Cadastro de Entregas</h1>
+
+<button class="btnVoltar"
+onclick="window.location.href='operacional.html'">
+← Voltar
+</button>
+
+</div>
+
+<div class="container">
+
+<!-- FORM -->
+<div class="card">
+
+<h2 id="tituloForm">Nova Entrega</h2>
+
+<input type="text" id="cliente" placeholder="Nome do cliente">
+
+<input type="text" id="telefone" placeholder="Telefone">
+
+<input type="text"
+id="cep"
+placeholder="CEP"
+maxlength="9"
+onkeyup="mascaraCEP()"
+onblur="buscarCEP()">
+
+<input type="text"
+id="endereco"
+placeholder="Rua / Número">
+
+<input type="text"
+id="cidade"
+placeholder="Cidade">
+
+<select id="prioridade">
+
+<option value="">Selecione prioridade</option>
+<option value="10">10 - Urgente</option>
+<option value="9">9</option>
+<option value="8">8</option>
+<option value="7">7</option>
+<option value="6">6</option>
+<option value="5">5</option>
+<option value="4">4</option>
+<option value="3">3</option>
+<option value="2">2</option>
+<option value="1">1 - Normal</option>
+
+</select>
+
+<input type="date" id="dataEntrega">
+
+<textarea id="obs"
+placeholder="Observações"></textarea>
+
+<button class="btnSalvar"
+onclick="salvarEntrega()">
+Salvar Entrega
+</button>
+
+<div id="msg" class="msg"></div>
+
+</div>
+
+<!-- LISTA -->
+<div class="card">
+
+<h2>Entregas</h2>
+
+<div class="filtros">
+
+<input type="text"
+id="busca"
+placeholder="Buscar cliente..."
+onkeyup="listarEntregas()">
+
+<select id="filtroStatus"
+onchange="listarEntregas()">
+
+<option value="">Todos Status</option>
+<option value="Pendente">Pendente</option>
+<option value="Entregue">Entregue</option>
+
+</select>
+
+</div>
+
+<table>
+
+<thead>
+
+<tr>
+<th>Cliente</th>
+<th>Endereço</th>
+<th>Prioridade</th>
+<th>Status</th>
+<th>Ações</th>
+</tr>
+
+</thead>
+
+<tbody id="listaEntregas"></tbody>
+
+</table>
+
+</div>
+
+</div>
+
+<!-- MODAL OCORRÊNCIA -->
+
+<div class="modal" id="modalOcorrencia">
+
+<div class="modalContent">
+
+<h2>Ocorrência da Entrega</h2>
+
+<input type="date" id="ocData">
+
+<input type="time" id="ocHora">
+
+<input type="text"
+id="ocNome"
+placeholder="Nome do recebedor">
+
+<input type="text"
+id="ocDocumento"
+placeholder="CPF ou RG">
+
+<textarea
+id="ocDescricao"
+placeholder="Descrição da ocorrência"></textarea>
+
+<input type="file"
+id="ocFoto"
+accept="image/*"
+onchange="previewImagem(event)">
+
+<img id="previewImagem"
+class="previewImg">
+
+<div style="display:flex;gap:10px;margin-top:15px;">
+
+<button class="btnSalvar"
+style="flex:1;"
+onclick="salvarOcorrencia()">
+Salvar
+</button>
+
+<button class="btnExcluir"
+style="flex:1;"
+onclick="fecharModal()">
+Cancelar
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+let empresa =
+localStorage.getItem("empresaLogada")
+|| "00000000000000";
+
+let chave =
+"entregas_" + empresa;
+
+let editandoId = null;
+let entregaOcorrenciaId = null;
+
+/* STORAGE */
+
+function getEntregas(){
+
+let lista =
+JSON.parse(localStorage.getItem(chave))
+|| [];
+
+lista.forEach(item=>{
+
+if(!item.id){
+item.id =
+Date.now() +
+Math.floor(Math.random()*9999);
+}
+
+if(!item.status){
+item.status = "Pendente";
+}
+
+if(!item.cep){
+item.cep = "";
+}
+
+if(!item.cidade){
+item.cidade = "";
+}
+
+if(!item.ocorrencia){
+item.ocorrencia = null;
+}
+
+});
+
+salvarEntregasStorage(lista);
+
+return lista;
+}
+
+function salvarEntregasStorage(lista){
+
+localStorage.setItem(
+chave,
+JSON.stringify(lista)
+);
+
+}
+
+/* MSG */
+
+function mostrarMsg(texto,tipo){
+
+let msg =
+document.getElementById("msg");
+
+msg.innerText = texto;
+
+msg.className =
+"msg " + tipo;
+
+msg.style.display = "block";
+
+setTimeout(()=>{
+msg.style.display = "none";
+},3000);
+
+}
+
+/* CEP */
+
+function mascaraCEP(){
+
+let campo =
+document.getElementById("cep");
+
+campo.value =
+campo.value
+.replace(/\D/g,'')
+.replace(/^(\d{5})(\d)/,'$1-$2')
+.slice(0,9);
+
+}
+
+async function buscarCEP(){
+
+let cep =
+document.getElementById("cep")
+.value.replace(/\D/g,'');
+
+if(cep.length != 8) return;
+
+try{
+
+let resposta =
+await fetch(
+"https://viacep.com.br/ws/" +
+cep +
+"/json/"
+);
+
+let dados =
+await resposta.json();
+
+if(dados.erro){
+
+mostrarMsg(
+"CEP não encontrado",
+"erro"
+);
+
+return;
+}
+
+document.getElementById("cidade").value =
+dados.localidade + " - " + dados.uf;
+
+if(
+document.getElementById("endereco").value==""
+){
+
+document.getElementById("endereco").value =
+dados.logradouro;
+
+}
+
+mostrarMsg(
+"CEP localizado",
+"sucesso"
+);
+
+}catch(e){
+
+mostrarMsg(
+"Erro ao buscar CEP",
+"erro"
+);
+
+}
+
+}
+
+/* SALVAR */
+
+function salvarEntrega(){
+
+let cliente =
+document.getElementById("cliente")
+.value.trim();
+
+let telefone =
+document.getElementById("telefone")
+.value.trim();
+
+let cep =
+document.getElementById("cep")
+.value.trim();
+
+let endereco =
+document.getElementById("endereco")
+.value.trim();
+
+let cidade =
+document.getElementById("cidade")
+.value.trim();
+
+let prioridade =
+document.getElementById("prioridade")
+.value;
+
+let dataEntrega =
+document.getElementById("dataEntrega")
+.value;
+
+let obs =
+document.getElementById("obs")
+.value.trim();
+
+if(
+cliente=="" ||
+endereco=="" ||
+prioridade==""
+){
+
+mostrarMsg(
+"Preencha os campos obrigatórios",
+"erro"
+);
+
+return;
+}
+
+let entregas = getEntregas();
+
+if(editandoId == null){
+
+entregas.push({
+
+id: Date.now(),
+cliente,
+telefone,
+cep,
+endereco,
+cidade,
+prioridade,
+dataEntrega,
+obs,
+status:"Pendente",
+ocorrencia:null
+
+});
+
+mostrarMsg(
+"Entrega cadastrada",
+"sucesso"
+);
+
+}else{
+
+let index =
+entregas.findIndex(
+e => e.id == editandoId
+);
+
+if(index >= 0){
+
+let statusAtual =
+entregas[index].status ||
+"Pendente";
+
+let ocorrenciaAtual =
+entregas[index].ocorrencia ||
+null;
+
+entregas[index] = {
+
+id: editandoId,
+cliente,
+telefone,
+cep,
+endereco,
+cidade,
+prioridade,
+dataEntrega,
+obs,
+status: statusAtual,
+ocorrencia: ocorrenciaAtual
+
+};
+
+mostrarMsg(
+"Entrega atualizada",
+"sucesso"
+);
+
+}
+
+editandoId = null;
+
+document.getElementById("tituloForm")
+.innerText = "Nova Entrega";
+
+}
+
+salvarEntregasStorage(entregas);
+
+listarEntregas();
+
+limparCampos();
+
+}
+
+/* LISTAR */
+
+function listarEntregas(){
+
+let lista =
+document.getElementById("listaEntregas");
+
+let busca =
+document.getElementById("busca")
+.value.toLowerCase();
+
+let filtroStatus =
+document.getElementById("filtroStatus")
+.value;
+
+let entregas = getEntregas();
+
+entregas.sort((a,b)=>
+Number(b.prioridade) -
+Number(a.prioridade)
+);
+
+if(busca!=""){
+
+entregas =
+entregas.filter(e =>
+e.cliente
+.toLowerCase()
+.includes(busca)
+);
+
+}
+
+if(filtroStatus!=""){
+
+entregas =
+entregas.filter(e =>
+e.status == filtroStatus
+);
+
+}
+
+lista.innerHTML = "";
+
+if(entregas.length == 0){
+
+lista.innerHTML = `
+<tr>
+<td colspan="5" class="vazio">
+Nenhuma entrega encontrada
+</td>
+</tr>
+`;
+
+return;
+}
+
+entregas.forEach(e=>{
+
+lista.innerHTML += `
+<tr>
+
+<td>
+<strong>${e.cliente}</strong><br>
+${e.telefone || "-"}
+</td>
+
+<td>
+
+${e.endereco}<br>
+${e.cidade}<br>
+CEP: ${e.cep || "-"}
+
+${
+e.ocorrencia
+? `
+<div class="ocorrenciaBox">
+
+<b>Recebedor:</b>
+${e.ocorrencia.nome}<br>
+
+<b>Documento:</b>
+${e.ocorrencia.documento}<br>
+
+<b>Data:</b>
+${e.ocorrencia.data}<br>
+
+<b>Hora:</b>
+${e.ocorrencia.hora}
+
+${
+e.ocorrencia.imagem
+? `
+<br><br>
+<img
+src="${e.ocorrencia.imagem}"
+style="
+width:100%;
+max-width:180px;
+border-radius:10px;
+">
+`
+: ""
+}
+
+</div>
+`
+: ""
+}
+
+</td>
+
+<td>
+<span class="badge">
+${e.prioridade}
+</span>
+</td>
+
+<td>
+
+<span class="badge ${
+e.status=="Entregue"
+? "entregue"
+: "pendente"
+}">
+${e.status}
+</span>
+
+</td>
+
+<td>
+
+<div class="acoes">
+
+<button class="btnEditar"
+onclick="editarEntrega(${e.id})">
+Editar
+</button>
+
+<button class="btnExcluir"
+onclick="excluirEntrega(${e.id})">
+Excluir
+</button>
+
+<button class="btnStatus"
+onclick="trocarStatus(${e.id})">
+✓
+</button>
+
+<button class="btnOcorrencia"
+onclick="abrirOcorrencia(${e.id})">
+📄
+</button>
+
+</div>
+
+</td>
+
+</tr>
+`;
+
+});
+
+}
+
+/* EDITAR */
+
+function editarEntrega(id){
+
+let entregas = getEntregas();
+
+let item =
+entregas.find(e => e.id == id);
+
+if(!item) return;
+
+document.getElementById("cliente").value =
+item.cliente;
+
+document.getElementById("telefone").value =
+item.telefone;
+
+document.getElementById("cep").value =
+item.cep;
+
+document.getElementById("endereco").value =
+item.endereco;
+
+document.getElementById("cidade").value =
+item.cidade;
+
+document.getElementById("prioridade").value =
+item.prioridade;
+
+document.getElementById("dataEntrega").value =
+item.dataEntrega;
+
+document.getElementById("obs").value =
+item.obs;
+
+editandoId = id;
+
+document.getElementById("tituloForm")
+.innerText = "Editar Entrega";
+
+}
+
+/* EXCLUIR */
+
+function excluirEntrega(id){
+
+let confirmar =
+confirm(
+"Deseja realmente excluir esta entrega?"
+);
+
+if(!confirmar){
+return;
+}
+
+let entregas = getEntregas();
+
+entregas =
+entregas.filter(e => e.id != id);
+
+salvarEntregasStorage(entregas);
+
+listarEntregas();
+
+mostrarMsg(
+"Entrega removida com sucesso",
+"sucesso"
+);
+
+}
+
+/* STATUS */
+
+function trocarStatus(id){
+
+let entregas = getEntregas();
+
+let item =
+entregas.find(e => e.id == id);
+
+if(!item) return;
+
+item.status =
+item.status=="Entregue"
+? "Pendente"
+: "Entregue";
+
+salvarEntregasStorage(entregas);
+
+listarEntregas();
+
+}
+
+/* MODAL */
+
+function abrirOcorrencia(id){
+
+entregaOcorrenciaId = id;
+
+document.getElementById("modalOcorrencia")
+.style.display = "flex";
+
+let hoje = new Date();
+
+document.getElementById("ocData").value =
+hoje.toISOString().split("T")[0];
+
+document.getElementById("ocHora").value =
+hoje.toTimeString().slice(0,5);
+
+}
+
+function fecharModal(){
+
+document.getElementById("modalOcorrencia")
+.style.display = "none";
+
+document.getElementById("ocNome").value = "";
+document.getElementById("ocDocumento").value = "";
+document.getElementById("ocDescricao").value = "";
+document.getElementById("ocFoto").value = "";
+
+document.getElementById("previewImagem")
+.style.display = "none";
+
+}
+
+/* FOTO */
+
+function previewImagem(event){
+
+let file =
+event.target.files[0];
+
+if(!file) return;
+
+let reader =
+new FileReader();
+
+reader.onload = function(e){
+
+let img =
+document.getElementById("previewImagem");
+
+img.src = e.target.result;
+
+img.style.display = "block";
+
+};
+
+reader.readAsDataURL(file);
+
+}
+
+/* SALVAR OCORRÊNCIA */
+
+function salvarOcorrencia(){
+
+let data =
+document.getElementById("ocData").value;
+
+let hora =
+document.getElementById("ocHora").value;
+
+let nome =
+document.getElementById("ocNome")
+.value.trim();
+
+let documento =
+document.getElementById("ocDocumento")
+.value.trim();
+
+let descricao =
+document.getElementById("ocDescricao")
+.value.trim();
+
+let imagem =
+document.getElementById("previewImagem")
+.src || "";
+
+if(nome==""){
+
+mostrarMsg(
+"Informe o nome",
+"erro"
+);
+
+return;
+}
+
+let entregas = getEntregas();
+
+let item =
+entregas.find(
+e => e.id == entregaOcorrenciaId
+);
+
+if(!item) return;
+
+item.ocorrencia = {
+
+data,
+hora,
+nome,
+documento,
+descricao,
+imagem
+
+};
+
+item.status = "Entregue";
+
+salvarEntregasStorage(entregas);
+
+listarEntregas();
+
+fecharModal();
+
+mostrarMsg(
+"Ocorrência salva",
+"sucesso"
+);
+
+}
+
+/* LIMPAR */
+
+function limparCampos(){
+
+document.getElementById("cliente").value="";
+document.getElementById("telefone").value="";
+document.getElementById("cep").value="";
+document.getElementById("endereco").value="";
+document.getElementById("cidade").value="";
+document.getElementById("prioridade").value="";
+document.getElementById("dataEntrega").value="";
+document.getElementById("obs").value="";
+
+}
+
+/* START */
+
+listarEntregas();
+
+</script>
+
+</body>
+</html>

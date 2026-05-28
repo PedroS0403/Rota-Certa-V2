@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>RotaCerta Empresas</title>
+
+<style>
+
+/* CSS*/
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Segoe UI', sans-serif;
+}
+
+body {
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(135deg, #6a11cb, #2575fc);
+}
+
+.container {
+  background: rgba(255,255,255,0.1);
+  backdrop-filter: blur(15px);
+  padding: 30px;
+  border-radius: 20px;
+  width: 320px;
+  text-align: center;
+  color: white;
+}
+
+.toggle {
+  display: flex;
+  background: rgba(255,255,255,0.2);
+  border-radius: 30px;
+  margin-bottom: 20px;
+}
+
+.toggle button {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+}
+
+.active {
+  background: linear-gradient(135deg, #7b2ff7, #f107a3);
+  border-radius: 30px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+}
+
+.hidden {
+  display: none;
+}
+
+input {
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 10px;
+  border: none;
+  background: rgba(255,255,255,0.2);
+  color: white;
+}
+
+button {
+  padding: 12px;
+  border-radius: 30px;
+  border: none;
+  background: linear-gradient(135deg, #7b2ff7, #f107a3);
+  color: white;
+  cursor: pointer;
+}
+
+/* MENSAGEM */
+.mensagem {
+  margin-top: 15px;
+  padding: 10px;
+  border-radius: 10px;
+  display: none;
+  font-weight: bold;
+}
+
+.sucesso {
+  background: rgba(0,255,150,0.2);
+  color: #00ffae;
+}
+
+.erro {
+  background: rgba(255,0,80,0.2);
+  color: #ff4d6d;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>RotaCerta Empresas</h2>
+
+<div class="toggle">
+  <button id="loginBtn" class="active">Login</button>
+  <button id="cadastroBtn">Cadastro</button>
+</div>
+
+<div id="loginForm" class="form">
+  <input type="text" id="loginCnpj" placeholder="CNPJ">
+  <input type="password" id="loginSenha" placeholder="Senha">
+  <button onclick="login()">Entrar</button>
+</div>
+
+<div id="cadastroForm" class="form hidden">
+  <input type="text" id="cadCnpj" placeholder="CNPJ">
+  <input type="password" id="cadSenha" placeholder="Senha">
+  <input type="password" id="confirmSenha" placeholder="Confirmar Senha">
+  <button onclick="cadastrar()">Cadastrar</button>
+</div>
+
+<div id="mensagem" class="mensagem"></div>
+
+</div>
+
+<script>
+
+/* TROCA DE TELA */
+let loginBtn = document.getElementById("loginBtn");
+let cadastroBtn = document.getElementById("cadastroBtn");
+
+let loginForm = document.getElementById("loginForm");
+let cadastroForm = document.getElementById("cadastroForm");
+
+loginBtn.onclick = () => {
+  loginForm.classList.remove("hidden");
+  cadastroForm.classList.add("hidden");
+  loginBtn.classList.add("active");
+  cadastroBtn.classList.remove("active");
+};
+
+cadastroBtn.onclick = () => {
+  cadastroForm.classList.remove("hidden");
+  loginForm.classList.add("hidden");
+  cadastroBtn.classList.add("active");
+  loginBtn.classList.remove("active");
+};
+
+/* STORAGE */
+function getEmpresas() {
+  return JSON.parse(localStorage.getItem("empresas")) || [];
+}
+
+function salvarEmpresas(empresas) {
+  localStorage.setItem("empresas", JSON.stringify(empresas));
+}
+
+/* MENSAGEM */
+function mostrarMensagem(texto, tipo) {
+  let msg = document.getElementById("mensagem");
+  msg.innerText = texto;
+  msg.className = "mensagem " + tipo;
+  msg.style.display = "block";
+
+  setTimeout(() => {
+    msg.style.display = "none";
+  }, 3000);
+}
+
+/* CADASTRO */
+function cadastrar() {
+  let cnpj = document.getElementById("cadCnpj").value;
+  let senha = document.getElementById("cadSenha").value;
+  let confirm = document.getElementById("confirmSenha").value;
+
+  let empresas = getEmpresas();
+
+  if (senha !== confirm) {
+    mostrarMensagem("Senhas não coincidem", "erro");
+    return;
+  }
+
+  let existe = empresas.find(e => e.cnpj === cnpj);
+
+  if (existe) {
+    mostrarMensagem("CNPJ já utilizado", "erro");
+    return;
+  }
+
+  empresas.push({ cnpj, senha });
+  salvarEmpresas(empresas);
+
+  mostrarMensagem("Cadastro efetuado", "sucesso");
+}
+
+/* LOGIN */
+function login() {
+  let cnpj = document.getElementById("loginCnpj").value;
+  let senha = document.getElementById("loginSenha").value;
+
+  let empresas = JSON.parse(localStorage.getItem("empresas")) || [];
+
+  let empresa = empresas.find(e => e.cnpj === cnpj && e.senha === senha);
+
+  if (empresa) {
+    // 🔥 salvar sessão
+    localStorage.setItem("empresaLogada", cnpj);
+
+    mostrarMensagem("Login efetuado", "sucesso");
+
+    // 🔥 redirecionar
+    setTimeout(() => {
+      window.location.href = "inicio.html";
+    }, 1000);
+
+  } else {
+    mostrarMensagem("CNPJ ou senha incorretos", "erro");
+  }
+}
+
+</script>
+
+</body>
+</html>
